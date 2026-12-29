@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Replace Exam index.html</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a33;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; }
+    label { display: block; font-size: 0.85rem; margin: 12px 0 6px; color: var(--muted); }
+    input[type="password"], input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+    }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #061224;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .status.ok { display: block; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #bbf7d0; }
+    .status.err { display: block; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fecaca; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Exam Repo Updater</h1>
+    <p>নতুন <code>index.html</code> আপলোড করলে সরাসরি Exam Repo-এর পুরনো <code>index.html</code> রিপ্লেস হবে।</p>
+
+    <form id="uploadForm">
+      <label for="passcode">Admin Passcode</label>
+      <input id="passcode" name="passcode" type="password" required placeholder="Render env passcode" />
+
+      <label for="indexFile">New index.html File</label>
+      <input id="indexFile" name="indexFile" type="file" accept=".html,text/html" required />
+
+      <label for="commitMessage">Commit Message (Optional)</label>
+      <input id="commitMessage" name="commitMessage" type="text" placeholder="Update BCS MCQ questions" />
+
+      <button id="submitBtn" type="submit">Replace index.html</button>
+    </form>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const btn = document.getElementById("submitBtn");
+    const statusEl = document.getElementById("status");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      statusEl.className = "status";
+      statusEl.textContent = "Updating GitHub...";
+
+      try {
+        const fd = new FormData(form);
+        const res = await fetch("/api/replace-index", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Update failed");
+
+        statusEl.className = "status ok";
+        statusEl.textContent = `Success!\nCommit: ${data.commitSha || "done"}\n${data.htmlUrl || ""}`;
+      } catch (err) {
+        statusEl.className = "status err";
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
